@@ -142,8 +142,32 @@
 
   /* ---------- Marquee: duplica itens para loop contínuo ---------- */
   document.querySelectorAll("[data-marquee]").forEach((track) => {
-    track.innerHTML += track.innerHTML;
+    const originais = [...track.children];
+    /* clonar os nós em vez de reescrever o innerHTML: o `innerHTML += innerHTML`
+       jogava fora as imagens já carregadas e mandava o navegador baixar tudo de
+       novo, o que fazia os logos demorarem a aparecer no celular. */
+    originais.forEach((item) => track.appendChild(item.cloneNode(true)));
     track.setAttribute("aria-hidden", "false");
+
+    /* Velocidade constante em px/s, em qualquer tela e com qualquer quantidade
+       de logos. O deslocamento certo é o offset do primeiro clone: isso fecha o
+       loop exato, sem o meio gap que sobrava no translateX(-50%). */
+    const VELOCIDADE = 55; // px/s
+    const ajusta = () => {
+      const clone = track.children[originais.length];
+      if (!clone) return;
+      const volta = clone.offsetLeft;
+      if (volta <= 0) return; // imagens ainda sem largura, espera o load
+      track.style.setProperty("--marquee-shift", volta + "px");
+      track.style.animationDuration = (volta / VELOCIDADE).toFixed(2) + "s";
+    };
+
+    ajusta();
+    addEventListener("resize", ajusta);
+    addEventListener("load", ajusta);
+    track.querySelectorAll("img").forEach((img) => {
+      if (!img.complete) img.addEventListener("load", ajusta, { once: true });
+    });
   });
 
   /* ---------- Mapas: só carregam ao chegar perto ----------
